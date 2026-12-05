@@ -1,0 +1,41 @@
+
+name: Gerar ELF e ISO do PS2
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'farol-ps2-agua-v6.zip'
+      - '.github/workflows/build.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: ps2dev/ps2dev:latest
+
+    steps:
+      - name: Baixar projeto
+        uses: actions/checkout@v4
+
+      - name: Preparar ferramentas
+        run: apk add --no-cache unzip make gmp mpc1 mpfr4 xorriso
+
+      - name: Extrair projeto
+        run: unzip -q farol-ps2-agua-v6.zip -d work
+
+      - name: Compilar ELF
+        working-directory: work/farol-ps2
+        run: make clean && make
+
+      - name: Gerar ISO
+        working-directory: work/farol-ps2
+        run: make iso MKISOFS="xorriso -as mkisofs"
+
+      - name: Disponibilizar arquivos
+        uses: actions/upload-artifact@v4
+        with:
+          name: O-ULTIMO-FAROL-PS2
+          path: |
+            work/farol-ps2/FAROL.ELF
+            work/farol-ps2/FAROL.iso
+            
